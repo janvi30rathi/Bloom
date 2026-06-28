@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#4a7c6f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Bloom" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%234a7c6f'/%3E%3Ctext x='90' y='124' font-size='96' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+<title>Bloom — Your Fitness Tracker</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1e2724; --muted:#7c857f;
+    --line:#e9e7e0; --accent:#4a7c6f; --accent-soft:#e7f0ec;
+    --warm:#e08a4f; --warm-soft:#fcefe4; --blue:#5b7fa6; --blue-soft:#e9f0f6;
+    --plum:#9b6a8f; --plum-soft:#f3eaf1; --good:#5a9367; --shadow:0 2px 14px rgba(30,39,36,.06);
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45;
+    padding-bottom:84px; -webkit-font-smoothing:antialiased;
+  }
+  /* layout */
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+  header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.3px}
+  .brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#6fa593);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  .hello{font-size:13px;color:var(--muted)}
+  /* tabs (desktop sidebar style collapses to bottom nav) */
+  nav.bottom{
+    position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px 10px;z-index:50;
+  }
+  nav.bottom button{
+    background:none;border:none;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;padding:4px;
+  }
+  nav.bottom button .ico{font-size:20px;line-height:1}
+  nav.bottom button.active{color:var(--accent)}
+  /* cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.2px}
+  .card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:560px){.g3{grid-template-columns:1fr 1fr}}
+  /* metric tiles */
+  .tile{border-radius:14px;padding:14px;border:1px solid var(--line)}
+  .tile .lab{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+  .tile .val{font-size:24px;font-weight:750;letter-spacing:-.5px;margin-top:6px}
+  .tile .val small{font-size:13px;color:var(--muted);font-weight:600}
+  .tile.acc{background:var(--accent-soft);border-color:#d6e7e0}
+  .tile.warm{background:var(--warm-soft);border-color:#f6ddc8}
+  .tile.blue{background:var(--blue-soft);border-color:#d8e5f1}
+  .tile.plum{background:var(--plum-soft);border-color:#ecd9e7}
+  /* progress ring/bar */
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .4s}
+  .bar.warm > i{background:var(--warm)} .bar.blue > i{background:var(--blue)} .bar.plum > i{background:var(--plum)}
+  /* buttons & inputs */
+  button.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:650;cursor:pointer}
+  button.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+  button.btn.warm{background:var(--warm)}
+  button.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  button.btn:active{transform:scale(.98)}
+  .pillrow{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  input,select,textarea{font-family:inherit;font-size:15px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  label.fld{display:block;font-size:12px;font-weight:650;color:var(--muted);margin:0 0 5px}
+  .row{display:flex;gap:10px;align-items:flex-end}
+  .row > div{flex:1}
+  /* meal/workout rows */
+  .meal{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .meal:first-child{border-top:none}
+  .meal .ic{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .meal .t{font-weight:650;font-size:14px}
+  .meal .d{font-size:13px;color:var(--muted)}
+  .meal .macro{font-size:12px;color:var(--accent);font-weight:650;margin-top:3px}
+  .daypick{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+  .daypick button{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-weight:650;font-size:13px;cursor:pointer;text-align:center;min-width:58px;color:var(--ink)}
+  .daypick button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .daypick button small{display:block;font-size:10px;font-weight:600;opacity:.8}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+  .tag.rest{background:#eee;color:#888}.tag.flex{background:var(--blue-soft);color:var(--blue)}
+  .ex{display:flex;justify-content:space-between;padding:9px 0;border-top:1px dashed var(--line);font-size:14px}
+  .ex:first-child{border-top:none}
+  .ex span:last-child{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;padding-left:10px}
+  /* logged list */
+  .logitem{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .logitem:first-child{border-top:none}
+  .logitem .x{color:#c66;font-weight:700;cursor:pointer;padding:0 4px}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:18px 0}
+  /* search results */
+  .sr{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+  .sr div{padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;font-size:14px}
+  .sr div:first-child{border-top:none}
+  .sr div:hover{background:var(--accent-soft)}
+  .sr div small{color:var(--muted)}
+  .hide{display:none}
+  .note{font-size:12px;color:var(--muted);background:#faf9f5;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .seg{display:flex;background:var(--accent-soft);border-radius:12px;padding:4px;gap:3px;margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .seg button{flex:1 0 auto;border:none;background:none;padding:9px 11px;border-radius:9px;font-weight:650;font-size:13px;color:var(--accent);cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;box-shadow:var(--shadow);color:var(--ink)}
+  svg.chart{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+  .counter{display:flex;align-items:center;gap:14px}
+  .counter button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;font-weight:700;cursor:pointer;color:var(--accent)}
+  .counter .n{font-size:26px;font-weight:750;min-width:40px;text-align:center}
+  .stat{font-size:12px;color:var(--muted)}
+  h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot">🌿</span> Bloom</div>
+    <div style="text-align:right">
+      <div class="hello" id="greet">Hello</div>
+      <div class="hello" id="todayDate" style="font-weight:700;color:var(--ink)"></div>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="bottom" id="nav">
+  <button data-tab="today" class="active"><span class="ico">🏠</span>Today</button>
+  <button data-tab="diet"><span class="ico">🥗</span>Diet</button>
+  <button data-tab="workout"><span class="ico">💪</span>Workout</button>
+  <button data-tab="log"><span class="ico">➕</span>Log</button>
+  <button data-tab="progress"><span class="ico">📈</span>Progress</button>
+  <button data-tab="settings"><span class="ico">⚙️</span>More</button>
+</nav>
+
+<script>
+/* ============================================================
+   BLOOM — local-first fitness tracker (single file, no backend)
+   Data lives in localStorage. Export/Import = manual sync bridge.
+   ============================================================ */
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+const fmtDate = d => new Date(d+'T00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+
+/* ---------- defaults tuned to Janvi: 27F, 5'0", ~48.5kg, recomp ---------- */
+const DEFAULTS = {
+  profile:{ name:'Janvi', heightCm:152, startWeight:48.5 },
+  targets:{ kcal:1500, protein:90, water:8 }   // water = glasses (~250ml)
+};
+
+/* ---------- food database (per typical serving) ----------
+   k = kcal, p = protein g.  Curated for veg + eggs, multi-cuisine. */
+const FOODS = [
+  // Indian
+  {n:"Besan chilla (2)",k:300,p:18},{n:"Moong dal dosa (2)",k:280,p:14},
+  {n:"Idli (3) + sambar",k:320,p:12},{n:"Poha (1 bowl)",k:270,p:7},
+  {n:"Upma (1 bowl)",k:290,p:8},{n:"Paneer (100g)",k:265,p:18},
+  {n:"Palak paneer (1 bowl)",k:300,p:16},{n:"Paneer tikka (6 pc)",k:280,p:26},
+  {n:"Dal / yellow daal (1 bowl)",k:180,p:9},{n:"Brown/masoor dal (1 bowl)",k:190,p:12},
+  {n:"Rajma (1 bowl)",k:230,p:13},{n:"Chole (1 bowl)",k:270,p:12},
+  {n:"Kadhi (1 bowl)",k:160,p:7},{n:"Khichdi (1 bowl)",k:300,p:11},
+  {n:"Paneer sabzi (1 bowl)",k:300,p:16},{n:"Roasted chana (40g)",k:160,p:11},
+  {n:"Sprouts chaat (1 bowl)",k:160,p:12},{n:"Curd / dahi (1 bowl)",k:100,p:8},
+  {n:"Buttermilk (1 glass)",k:60,p:4},{n:"Phulka / roti (1)",k:90,p:3},
+  {n:"Brown rice (½ cup)",k:110,p:2.5},{n:"Makhana roasted (1 bowl)",k:130,p:4},
+  {n:"Papad (1)",k:40,p:2},
+  // Eggs
+  {n:"Boiled egg (1)",k:78,p:6},{n:"Egg bhurji (2 eggs)",k:220,p:14},
+  {n:"Egg curry (2 eggs)",k:290,p:16},{n:"Veg omelette (2 eggs)",k:240,p:15},
+  {n:"Shakshuka (2 eggs)",k:300,p:18},
+  // Her staples
+  {n:"Protein pancakes (2)",k:300,p:23},{n:"PB banana toast (1)",k:250,p:10},
+  {n:"Peanut butter + banana",k:230,p:6},{n:"Paneer wrap",k:420,p:22},
+  {n:"Veg wrap",k:380,p:14},{n:"Egg wrap",k:390,p:21},
+  {n:"Veg fried rice",k:420,p:11},{n:"Veg noodle soup",k:280,p:11},
+  // Dairy / protein
+  {n:"Greek yogurt (170g)",k:120,p:17},{n:"Cottage cheese (½ cup)",k:110,p:13},
+  {n:"Milk (1 glass)",k:120,p:8},{n:"Whey scoop",k:120,p:24},
+  {n:"Protein smoothie",k:280,p:25},{n:"Peanut butter (1 tbsp)",k:95,p:4},
+  // Tofu / soy
+  {n:"Tofu (100g)",k:145,p:15},{n:"Tofu scramble",k:250,p:20},
+  {n:"Edamame (1 cup)",k:190,p:17},{n:"Soy chunks (50g cooked)",k:170,p:26},
+  // Mexican
+  {n:"Bean burrito bowl",k:500,p:22},{n:"Veg fajitas + tortilla",k:420,p:20},
+  {n:"Black beans (1 cup)",k:220,p:15},{n:"Guacamole (small)",k:150,p:2},
+  // Chinese / Asian
+  {n:"Veg + tofu stir-fry",k:330,p:20},{n:"Hakka noodles (1 plate)",k:380,p:11},
+  {n:"Egg fried rice (2 eggs)",k:430,p:18},{n:"Veg manchurian (6)",k:260,p:8},
+  // Mediterranean / Continental
+  {n:"Chickpea quinoa salad",k:420,p:18},{n:"Hummus + veg sticks",k:200,p:8},
+  {n:"Halloumi grilled (80g)",k:260,p:18},{n:"Whole wheat pasta (1 plate)",k:420,p:15},
+  {n:"Margherita pizza (2 slices)",k:440,p:18},{n:"Falafel (4)",k:230,p:9},
+  // Snacks / fruit
+  {n:"Banana",k:105,p:1.3},{n:"Apple",k:95,p:0.5},{n:"Mixed berries (1 cup)",k:70,p:1},
+  {n:"Almonds (15)",k:105,p:4},{n:"Mixed nuts (handful)",k:170,p:6},
+  {n:"Dark chocolate (2 sq)",k:110,p:1.5},{n:"Oats (½ cup dry)",k:150,p:5},
+  {n:"Coffee w/ milk",k:60,p:3},{n:"Chai (less sugar)",k:80,p:2}
+];
+
+/* ---------- 7-day meal plan (multi-cuisine, veg+egg, ~1500 kcal/90g) ---------- */
+const MEALPLAN = [
+  {day:"Monday", cuisine:"Indian", total:"~1510 kcal · ~91g protein", meals:[
+    {ic:"🥞",t:"Breakfast",d:"Protein pancakes (2) + peanut butter drizzle",m:"320 kcal · 24g P"},
+    {ic:"🍛",t:"Lunch",d:"Rajma + ½ cup brown rice + bowl of curd",m:"480 kcal · 24g P"},
+    {ic:"🥜",t:"Snack",d:"Roasted chana + buttermilk",m:"210 kcal · 13g P"},
+    {ic:"🧀",t:"Dinner",d:"Paneer sabzi + 2 phulka + salad",m:"500 kcal · 30g P"},
+  ]},
+  {day:"Tuesday", cuisine:"Egg-forward", total:"~1500 kcal · ~84g protein", meals:[
+    {ic:"🍳",t:"Breakfast",d:"Egg bhurji (2) + 1 multigrain toast + chai",m:"320 kcal · 20g P"},
+    {ic:"🌯",t:"Lunch",d:"Paneer wrap + side salad",m:"470 kcal · 22g P"},
+    {ic:"🥛",t:"Snack",d:"Greek yogurt + handful of nuts",m:"230 kcal · 16g P"},
+    {ic:"🍛",t:"Dinner",d:"Egg curry (2 eggs) + 2 phulka",m:"480 kcal · 26g P"},
+  ]},
+  {day:"Wednesday", cuisine:"Pan-Asian", total:"~1490 kcal · ~83g protein", meals:[
+    {ic:"🥞",t:"Breakfast",d:"Protein pancakes (2) + banana",m:"330 kcal · 24g P"},
+    {ic:"🍚",t:"Lunch",d:"Veg + tofu fried rice",m:"470 kcal · 22g P"},
+    {ic:"🫛",t:"Snack",d:"Edamame (1 cup), lightly salted",m:"190 kcal · 17g P"},
+    {ic:"🍜",t:"Dinner",d:"Veg + tofu noodle soup + side of greens",m:"360 kcal · 20g P"},
+  ]},
+  {day:"Thursday", cuisine:"Indian", total:"~1500 kcal · ~89g protein", meals:[
+    {ic:"🍳",t:"Breakfast",d:"Veg omelette (2 eggs) + 1 toast",m:"320 kcal · 22g P"},
+    {ic:"🍛",t:"Lunch",d:"Brown/masoor dal + ½ cup rice + sabzi + curd",m:"500 kcal · 24g P"},
+    {ic:"🥗",t:"Snack",d:"Sprouts chaat",m:"190 kcal · 13g P"},
+    {ic:"🧀",t:"Dinner",d:"Paneer sabzi + 2 phulka + greens",m:"500 kcal · 30g P"},
+  ]},
+  {day:"Friday", cuisine:"Comfort", total:"~1520 kcal · ~80g protein", meals:[
+    {ic:"🥞",t:"Breakfast",d:"Protein pancakes (2) + peanut butter",m:"320 kcal · 24g P"},
+    {ic:"🍲",t:"Lunch",d:"Kadhi + khichdi + papad + curd",m:"500 kcal · 22g P"},
+    {ic:"🥛",t:"Snack",d:"Greek yogurt + nuts",m:"230 kcal · 16g P"},
+    {ic:"🍛",t:"Dinner",d:"Chole + ½ cup rice + onion salad",m:"500 kcal · 20g P"},
+  ]},
+  {day:"Saturday", cuisine:"Fusion (fun)", total:"~1520 kcal · ~80g protein", meals:[
+    {ic:"🍳",t:"Breakfast",d:"Egg + PB banana toast + fruit",m:"350 kcal · 18g P"},
+    {ic:"🍚",t:"Lunch",d:"Egg fried rice + stir-fried greens",m:"480 kcal · 24g P"},
+    {ic:"🥪",t:"Snack",d:"PB banana toast",m:"250 kcal · 10g P"},
+    {ic:"🌯",t:"Dinner",d:"Paneer/veg wrap + big salad",m:"450 kcal · 24g P"},
+  ]},
+  {day:"Sunday", cuisine:"Treat + prep", total:"~1550 kcal · ~84g protein", meals:[
+    {ic:"🥤",t:"Breakfast",d:"Protein smoothie — milk, banana, PB (+ whey optional)",m:"330 kcal · 25g P"},
+    {ic:"🍛",t:"Lunch",d:"Chole + 1 cup rice (or 2 small bhature) + onion salad",m:"540 kcal · 20g P"},
+    {ic:"🥛",t:"Snack",d:"Masala buttermilk + roasted makhana",m:"180 kcal · 9g P"},
+    {ic:"🧀",t:"Dinner",d:"Paneer sabzi + 2 phulka + sautéed greens",m:"500 kcal · 30g P"},
+  ]},
+];
+
+/* ---------- 7-day workout plan (gym strength + pilates + recovery) ---------- */
+const WORKOUTS = [
+  {day:"Monday", title:"Lower Body Strength", tag:"Gym · 50 min", type:"strength", ex:[
+    ["Goblet / Barbell squat","4 × 8–10"],["Romanian deadlift","3 × 10"],
+    ["Hip thrust","3 × 12"],["Walking lunges","3 × 12 each"],
+    ["Leg press","3 × 12"],["Deep core: dead bug + plank + vacuums","3 rounds"],
+  ]},
+  {day:"Tuesday", title:"Upper Body Strength", tag:"Gym · 50 min", type:"strength", ex:[
+    ["DB shoulder press","3 × 10"],["Lat pulldown","4 × 10"],
+    ["Seated row","3 × 12"],["DB chest press","3 × 10"],
+    ["Bicep curl + triceps","3 × 12"],["Core: Pallof press (anti-rotation)","3 × 12 each"],
+  ]},
+  {day:"Wednesday", title:"Active Recovery", tag:"Flex · 30–40 min", type:"recovery", ex:[
+    ["Brisk walk (outdoor/treadmill)","30–40 min"],["Deep core: bird dog + glute bridge","3 × 12"],
+    ["Full-body mobility / stretch","10 min"],["→ Swap for Pilates class if scheduled",""],
+  ]},
+  {day:"Thursday", title:"Lower + Glute Focus", tag:"Gym · 50 min", type:"strength", ex:[
+    ["Deadlift (or hip thrust)","4 × 8"],["Bulgarian split squat","3 × 10 each"],
+    ["Glute kickback / cable","3 × 15"],["Hamstring curl","3 × 12"],
+    ["Calf raises","3 × 15"],["Core: hanging/lying leg raises","3 × 12"],
+  ]},
+  {day:"Friday", title:"Upper + Conditioning", tag:"Gym · 45–55 min", type:"strength", ex:[
+    ["Compound circuit (push/pull/squat)","3 rounds"],["Face pulls","3 × 15"],
+    ["Incline DB press","3 × 10"],["Cable row","3 × 12"],
+    ["Finisher: incline walk / intervals","10 min"],["Core: Russian twist + plank","3 rounds"],
+  ]},
+  {day:"Saturday", title:"Pilates or Long Walk", tag:"Flex", type:"recovery", ex:[
+    ["Pilates class (if booked)","45–55 min"],["Or: long walk + yoga flow","45 min"],
+  ]},
+  {day:"Sunday", title:"Rest & Recover", tag:"Rest", type:"rest", ex:[
+    ["Full rest — light stretch optional",""],["Meal prep for the week",""],["8k+ steps if you feel like moving",""],
+  ]},
+];
+
+const WORKOUT_TYPES = ["Lower body strength","Upper body strength","Full body strength","Glute focus","Pilates","Walk / steps","Yoga / mobility","Conditioning / cardio","Rest day","Other"];
+
+const EXERCISES = ["Squat","Romanian deadlift","Deadlift","Hip thrust","Leg press","Bulgarian split squat","Walking lunges","Hamstring curl","Glute kickback","Calf raise","DB shoulder press","Lat pulldown","Seated row","DB chest press","Incline DB press","Cable row","Bicep curl","Triceps pushdown","Face pulls","Plank (sec)","Other"];
+
+/* ---------- state ---------- */
+let S = load();
+function load(){
+  try{
+    const raw = JSON.parse(localStorage.getItem('bloom')||'{}');
+    return {
+      profile:{...DEFAULTS.profile, ...(raw.profile||{})},
+      targets:{...DEFAULTS.targets, ...(raw.targets||{})},
+      food: raw.food||[],      // {id,date,name,k,p}
+      workout: raw.workout||[],// {id,date,type,min,notes}
+      measure: raw.measure||[],// {id,date,weight,waist,hips,mood}
+      water: raw.water||{},    // {date: glasses}
+      lifts: raw.lifts||[],    // {id,date,exercise,weight,reps}
+      cycle: {periods:[], length:28, periodLen:5, ...(raw.cycle||{})}, // periods=array of start dates
+    };
+  }catch(e){ return {...DEFAULTS, food:[],workout:[],measure:[],water:{},lifts:[],cycle:{periods:[],length:28,periodLen:5}}; }
+}
+function save(){ localStorage.setItem('bloom', JSON.stringify(S)); }
+const uid = () => Math.random().toString(36).slice(2,9);
+
+/* ---------- helpers ---------- */
+const sum = (arr,f)=>arr.reduce((a,b)=>a+(f(b)||0),0);
+const foodFor = d => S.food.filter(x=>x.date===d);
+const woFor = d => S.workout.filter(x=>x.date===d);
+const last = (arr)=>arr[arr.length-1];
+function dayIndex(){ return (new Date().getDay()+6)%7; } // Mon=0
+const daysBetween=(a,b)=>Math.round((new Date(b)-new Date(a))/86400000);
+const addDays=(d,n)=>{const t=new Date(d+'T00:00');t.setDate(t.getDate()+n);return t.toISOString().slice(0,10);};
+
+function cycleAvgLength(){
+  const p=[...S.cycle.periods].sort();
+  if(p.length<2)return S.cycle.length||28;
+  let gaps=[]; for(let i=1;i<p.length;i++)gaps.push(daysBetween(p[i-1],p[i]));
+  gaps=gaps.filter(g=>g>15&&g<45); // ignore outliers
+  return gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):(S.cycle.length||28);
+}
+function cycleInfo(){
+  const p=[...S.cycle.periods].sort();
+  if(!p.length)return null;
+  const len=cycleAvgLength(), plen=S.cycle.periodLen||5, today=todayStr();
+  let lastStart=p.filter(d=>d<=today).pop()||p[0];
+  let dayOf=daysBetween(lastStart,today)+1;
+  if(dayOf>len){ // estimate forward if we missed logging
+    const cyclesPassed=Math.floor((dayOf-1)/len);
+    lastStart=addDays(lastStart,cyclesPassed*len);
+    dayOf=daysBetween(lastStart,today)+1;
+  }
+  const nextStart=addDays(lastStart,len);
+  const untilNext=daysBetween(today,nextStart);
+  let phase,emoji,tip;
+  if(dayOf<=plen){phase="Menstrual";emoji="🩸";tip="Energy may dip — keep workouts gentle (walk, mobility, light Pilates). Iron-rich foods (dal, spinach, chana) help.";}
+  else if(dayOf<=13){phase="Follicular";emoji="🌱";tip="Energy & strength rising — best window to push hard and hit PRs on your strength days.";}
+  else if(dayOf<=16){phase="Ovulation";emoji="✨";tip="Peak strength & power. Great for heavy lower-body and upper-body lifts.";}
+  else {phase="Luteal";emoji="🌙";tip="Energy tapers, cravings & bloat are normal. Steady training, prioritise protein & hydration; lighter the last few days.";}
+  return {phase,emoji,tip,dayOf,len,untilNext,nextStart,lastStart};
+}
+
+// strength: group lifts by exercise, latest est-1RM (Epley) per session
+const est1RM=(w,r)=>Math.round(w*(1+r/30));
+function liftHistory(ex){
+  const rows=S.lifts.filter(l=>l.exercise===ex).sort((a,b)=>a.date<b.date?-1:1);
+  // best set per date
+  const byDate={};
+  rows.forEach(l=>{const e=est1RM(l.weight,l.reps); if(!byDate[l.date]||e>byDate[l.date].e)byDate[l.date]={e,w:l.weight,r:l.reps};});
+  return Object.entries(byDate).map(([date,v])=>({x:date,y:v.e,w:v.w,r:v.r}));
+}
+function topExercises(){
+  const counts={}; S.lifts.forEach(l=>counts[l.exercise]=(counts[l.exercise]||0)+1);
+  return Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+}
+
+/* ============================== RENDER ============================== */
+let TAB='today';
+const view = document.getElementById('view');
+
+function render(){
+  document.getElementById('greet').textContent = hi()+', '+S.profile.name;
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  ({today:Today,diet:Diet,workout:Workout,log:Log,progress:Progress,settings:Settings}[TAB])();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===TAB));
+  window.scrollTo(0,0);
+}
+function hi(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
+
+/* ---------- TODAY ---------- */
+function Today(){
+  const d=todayStr();
+  const f=foodFor(d), w=woFor(d);
+  const kcal=sum(f,x=>x.k), prot=sum(f,x=>x.p), water=S.water[d]||0;
+  const tk=S.targets.kcal, tp=S.targets.protein, tw=S.targets.water;
+  const todayPlanWO = WORKOUTS[dayIndex()];
+  const todayPlanMeal = MEALPLAN[dayIndex()];
+  const pct=(a,b)=>Math.min(100,Math.round(a/b*100));
+  const ci=cycleInfo();
+
+  view.innerHTML = `
+  ${ci?`<div class="card plum" style="background:var(--plum-soft);border-color:#ecd9e7;display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="goLog('cycle')">
+    <div><div style="font-weight:700">${ci.emoji} ${ci.phase} phase · day ${ci.dayOf}</div>
+    <div class="stat">${ci.tip.split('—')[0].split('.')[0]}</div></div>
+    <div style="text-align:right"><div style="font-weight:700;font-size:18px">${ci.untilNext>=0?ci.untilNext:0}d</div><div class="stat">to next</div></div>
+  </div>`:''}
+  <div class="card">
+    <h2>Today at a glance</h2>
+    <p class="sub">Your recomposition targets — protein is the priority 💪</p>
+    <div class="grid g2">
+      ${tile('warm','🔥 Calories',`${kcal}<small> / ${tk}</small>`,pct(kcal,tk),'warm')}
+      ${tile('acc','🥚 Protein',`${prot}g<small> / ${tp}g</small>`,pct(prot,tp),'')}
+      ${tile('blue','💧 Water',`${water}<small> / ${tw} glasses</small>`,pct(water,tw),'blue')}
+      ${tile('plum','💪 Workout',`${w.length?'Done':'—'}`,w.length?100:0,'plum')}
+    </div>
+    <div class="row" style="margin-top:14px;gap:10px">
+      <button class="btn" onclick="go('log')">+ Log food / workout</button>
+      <button class="btn line" style="flex:0 0 auto" onclick="addWater(1)">+ 💧 Water</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>Today's plan</h2><span class="tag">${todayPlanWO.day}</span>
+    </div>
+    <h3 class="sec">Workout</h3>
+    <div class="meal"><div class="ic">${todayPlanWO.type==='rest'?'😴':todayPlanWO.type==='recovery'?'🧘':'💪'}</div>
+      <div><div class="t">${todayPlanWO.title}</div><div class="d">${todayPlanWO.tag}</div>
+      <div class="macro" style="cursor:pointer" onclick="go('workout')">See exercises →</div></div></div>
+    <h3 class="sec">Meals</h3>
+    ${todayPlanMeal.meals.map(m=>`<div class="meal"><div class="ic">${m.ic}</div>
+      <div><div class="t">${m.t}</div><div class="d">${m.d}</div><div class="macro">${m.m}</div></div></div>`).join('')}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="go('diet')">Full week diet →</button></div>
+  </div>
+
+  ${f.length?`<div class="card"><h2>Logged today</h2>
+    ${f.map(x=>logRow(x.name,`${x.k} kcal · ${x.p}g P`,`delFood('${x.id}')`)).join('')}
+  </div>`:''}
+  `;
+}
+function tile(cls,lab,val,pc,barcls){
+  return `<div class="tile ${cls}"><div class="lab">${lab}</div><div class="val">${val}</div>
+    <div class="bar ${barcls}"><i style="width:${pc}%"></i></div></div>`;
+}
+function logRow(t,sub,delCall){
+  return `<div class="logitem"><div><div style="font-weight:600">${t}</div><div class="stat">${sub}</div></div>
+    ${delCall?`<span class="x" onclick="${delCall}">✕</span>`:''}</div>`;
+}
+
+/* ---------- DIET ---------- */
+let dietDay = dayIndex();
+function Diet(){
+  view.innerHTML = `
+  <div class="card">
+    <h2>Weekly diet plan</h2>
+    <p class="sub">Vegetarian · multi-cuisine · ~${S.targets.kcal} kcal & ~${S.targets.protein}g protein/day</p>
+    <div class="daypick" id="dp"></div>
+    <div id="dietBody"></div>
+    <div class="note">⚖️ Portions are a starting point — adjust to feel satisfied. If you're short on protein, add a whey scoop, extra curd, or boiled eggs. Hydrate well; aim 7–8k+ steps on non-gym days.</div>
+  </div>
+  <div class="card">
+    <h2>🛒 Grocery list — ${MEALPLAN[dietDay].day}</h2>
+    <p class="sub">Auto-pulled from the day's meals</p>
+    <div id="groc"></div>
+  </div>`;
+  const dp=document.getElementById('dp');
+  dp.innerHTML = MEALPLAN.map((m,i)=>`<button class="${i===dietDay?'on':''}" onclick="setDiet(${i})">${m.day.slice(0,3)}<small>${m.cuisine.split(' ')[0]}</small></button>`).join('');
+  const m=MEALPLAN[dietDay];
+  document.getElementById('dietBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px">
+      <span class="tag">${m.cuisine}</span><span class="stat">${m.total}</span></div>
+    ${m.meals.map(x=>`<div class="meal"><div class="ic">${x.ic}</div>
+      <div style="flex:1"><div class="t">${x.t}</div><div class="d">${x.d}</div><div class="macro">${x.m}</div></div>
+      <button class="pill" style="align-self:center" onclick="quickLogMeal('${x.d.replace(/'/g,"")}',${parseInt(x.m)},${parseInt(x.m.split('·')[1])})">+ log</button></div>`).join('')}`;
+  document.getElementById('groc').innerHTML = m.meals.map(x=>`<div class="logitem"><div style="font-weight:600">${x.ic} ${x.d}</div></div>`).join('');
+}
+function setDiet(i){dietDay=i;Diet();}
+
+/* ---------- WORKOUT ---------- */
+let woDay = dayIndex();
+function Workout(){
+  const w=WORKOUTS[woDay];
+  view.innerHTML = `
+  <div class="card" style="background:var(--accent-soft);border-color:#d6e7e0">
+    <h2>🎯 Tailored for you</h2>
+    <p class="sub" style="color:#3c5e54;margin-bottom:0">Petite frame (5'0", ~48kg), goal = build muscle + lose fat, busy WFH schedule, gym + occasional Pilates. So this plan is: <strong>lower-body & glute hypertrophy</strong> (shape + the biggest muscles burn the most), <strong>full-body compound lifts</strong> (most muscle in least time), <strong>deep-core work</strong> (transverse abdominis — tightens the lower belly & improves posture), and <strong>moderate volume</strong> you can actually sustain on long workdays. Progress by adding small weight or 1–2 reps each week.</p>
+  </div>
+  <div class="card">
+    <h2>Weekly workout plan</h2>
+    <p class="sub">4 strength days + recovery · 45–60 min · progressive overload</p>
+    <div class="daypick" id="wp"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px">
+      <div><div style="font-weight:700;font-size:16px">${w.title}</div></div>
+      <span class="tag ${w.type==='rest'?'rest':w.type==='recovery'?'flex':''}">${w.tag}</span>
+    </div>
+    <div>${w.ex.map(e=>`<div class="ex"><span>${e[0]}</span><span>${e[1]}</span></div>`).join('')}</div>
+    ${w.type==='strength'?`<button class="btn" style="margin-top:14px;width:100%" onclick="logPlanned('${w.title}',50)">✓ Mark this workout done</button>`:
+      w.type==='recovery'?`<button class="btn ghost" style="margin-top:14px;width:100%" onclick="logPlanned('${w.title}',40)">✓ Mark done</button>`:''}
+  </div>
+  <div class="card">
+    <h2>Why this works for you</h2>
+    <p class="sub" style="margin-bottom:0">Heavy-ish compound lifts build muscle (boosts metabolism), the slight calorie deficit + high protein strips fat <em>overall</em> — and yes, that includes lower belly over time. There's no exercise that burns fat from one spot, so the core work here is for strength & posture while the deficit does the fat loss. Consistency over perfection. 🌱</p>
+  </div>`;
+  document.getElementById('wp').innerHTML = WORKOUTS.map((x,i)=>`<button class="${i===woDay?'on':''}" onclick="setWO(${i})">${x.day.slice(0,3)}<small>${x.type==='rest'?'rest':x.type==='recovery'?'flex':'lift'}</small></button>`).join('');
+}
+function setWO(i){woDay=i;Workout();}
+function logPlanned(title,min){
+  S.workout.push({id:uid(),date:todayStr(),type:title,min,notes:'From plan'});
+  save(); toast('Workout logged 💪'); go('today');
+}
+
+/* ---------- LOG ---------- */
+let logMode='food';
+function Log(){
+  view.innerHTML = `
+  <div class="card">
+    <div class="seg">
+      <button class="${logMode==='food'?'on':''}" onclick="setLog('food')">🥗 Food</button>
+      <button class="${logMode==='workout'?'on':''}" onclick="setLog('workout')">💪 Workout</button>
+      <button class="${logMode==='lifts'?'on':''}" onclick="setLog('lifts')">🏋️ Lifts</button>
+      <button class="${logMode==='body'?'on':''}" onclick="setLog('body')">📏 Body</button>
+      <button class="${logMode==='cycle'?'on':''}" onclick="setLog('cycle')">🌸 Cycle</button>
+    </div>
+    <div id="logBody"></div>
+  </div>`;
+  ({food:logFood,workout:logWO,lifts:logLifts,body:logBody,cycle:logCycle}[logMode])();
+}
+function setLog(m){logMode=m;Log();}
+function goLog(m){logMode=m;go('log');}
+
+function logFood(){
+  const d=todayStr(), f=foodFor(d);
+  document.getElementById('logBody').innerHTML = `
+    <h2>Log food</h2><p class="sub">Search the database (tap to add) or enter a custom item</p>
+    <input id="fsearch" placeholder="Search e.g. paneer, eggs, burrito…" oninput="searchFood(this.value)" autocomplete="off"/>
+    <div id="sr" class="sr hide"></div>
+    <h3 class="sec">Custom entry</h3>
+    <div class="row">
+      <div style="flex:2"><label class="fld">Food</label><input id="cn" placeholder="What did you eat?"/></div>
+      <div><label class="fld">Kcal</label><input id="ck" type="number" inputmode="numeric" placeholder="0"/></div>
+      <div><label class="fld">Protein g</label><input id="cp" type="number" inputmode="numeric" placeholder="0"/></div>
+    </div>
+    <button class="btn" style="margin-top:12px;width:100%" onclick="addCustomFood()">+ Add</button>
+    <h3 class="sec">Today — ${sum(f,x=>x.k)} kcal · ${sum(f,x=>x.p)}g protein</h3>
+    <div id="todayFood">${f.length?f.map(x=>logRow(x.name,`${x.k} kcal · ${x.p}g P`,`delFood('${x.id}')`)).join(''):'<div class="empty">Nothing logged yet today.</div>'}</div>`;
+}
+function searchFood(q){
+  const sr=document.getElementById('sr');
+  if(!q.trim()){sr.classList.add('hide');return;}
+  const res=FOODS.filter(f=>f.n.toLowerCase().includes(q.toLowerCase())).slice(0,12);
+  sr.classList.remove('hide');
+  sr.innerHTML = res.length?res.map(f=>`<div onclick="addFood('${f.n.replace(/'/g,"\\'")}',${f.k},${f.p})"><span>${f.n}</span><small>${f.k} kcal · ${f.p}g P</small></div>`).join(''):'<div><small>No match — add it as a custom entry below.</small></div>';
+}
+function addFood(n,k,p){
+  S.food.push({id:uid(),date:todayStr(),name:n,k,p}); save();
+  document.getElementById('fsearch').value=''; document.getElementById('sr').classList.add('hide');
+  toast('Added '+n); logFood();
+}
+function addCustomFood(){
+  const n=document.getElementById('cn').value.trim();
+  const k=+document.getElementById('ck').value||0, p=+document.getElementById('cp').value||0;
+  if(!n)return toast('Enter a food name');
+  S.food.push({id:uid(),date:todayStr(),name:n,k,p}); save(); toast('Added '+n); logFood();
+}
+function delFood(id){S.food=S.food.filter(x=>x.id!==id);save();Log();}
+function quickLogMeal(name,k,p){S.food.push({id:uid(),date:todayStr(),name,k,p:p||0});save();toast('Logged '+name);}
+
+function logWO(){
+  const d=todayStr(), w=woFor(d);
+  document.getElementById('logBody').innerHTML = `
+    <h2>Log workout</h2><p class="sub">What did you do today?</p>
+    <label class="fld">Type</label>
+    <select id="wt">${WORKOUT_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
+    <div class="row" style="margin-top:12px">
+      <div><label class="fld">Duration (min)</label><input id="wm" type="number" inputmode="numeric" placeholder="50"/></div>
+    </div>
+    <label class="fld" style="margin-top:12px">Notes (optional — weights, how it felt)</label>
+    <textarea id="wn" rows="2" placeholder="e.g. squats 30kg, felt strong"></textarea>
+    <button class="btn" style="margin-top:12px;width:100%" onclick="addWO()">+ Log workout</button>
+    <h3 class="sec">Today</h3>
+    <div>${w.length?w.map(x=>logRow(x.type,`${x.min||'?'} min${x.notes?' · '+x.notes:''}`,`delWO('${x.id}')`)).join(''):'<div class="empty">No workout logged yet today.</div>'}</div>`;
+}
+function addWO(){
+  const type=document.getElementById('wt').value, min=+document.getElementById('wm').value||0, notes=document.getElementById('wn').value.trim();
+  S.workout.push({id:uid(),date:todayStr(),type,min,notes}); save(); toast('Workout logged 💪'); logWO();
+}
+function delWO(id){S.workout=S.workout.filter(x=>x.id!==id);save();Log();}
+
+function logBody(){
+  const m=last(S.measure)||{};
+  document.getElementById('logBody').innerHTML = `
+    <h2>Body measurements</h2><p class="sub">Weekly is plenty. Waist & hips track recomp better than weight alone.</p>
+    <div class="row">
+      <div><label class="fld">Weight (kg)</label><input id="bw" type="number" step="0.1" inputmode="decimal" placeholder="${m.weight||S.profile.startWeight}"/></div>
+      <div><label class="fld">Waist (cm)</label><input id="bwa" type="number" step="0.1" inputmode="decimal" placeholder="${m.waist||''}"/></div>
+      <div><label class="fld">Hips (cm)</label><input id="bh" type="number" step="0.1" inputmode="decimal" placeholder="${m.hips||''}"/></div>
+    </div>
+    <label class="fld" style="margin-top:12px">Energy / mood today</label>
+    <div class="pillrow" id="moodrow">
+      ${['😣 Low','😐 Okay','🙂 Good','💪 Great'].map((x,i)=>`<button class="pill" data-mood="${i}" onclick="pickMood(${i})">${x}</button>`).join('')}
+    </div>
+    <button class="btn" style="margin-top:14px;width:100%" onclick="addMeasure()">Save measurement</button>
+    <h3 class="sec">Recent</h3>
+    <div>${S.measure.slice(-6).reverse().map(x=>logRow(fmtDate(x.date),`${x.weight?x.weight+'kg':''}${x.waist?' · waist '+x.waist:''}${x.hips?' · hips '+x.hips:''}`,`delMeasure('${x.id}')`)).join('')||'<div class="empty">No measurements yet.</div>'}</div>`;
+}
+let pickedMood=null;
+function pickMood(i){pickedMood=i;document.querySelectorAll('#moodrow .pill').forEach(p=>p.classList.toggle('on',+p.dataset.mood===i));}
+function addMeasure(){
+  const weight=+document.getElementById('bw').value||null, waist=+document.getElementById('bwa').value||null, hips=+document.getElementById('bh').value||null;
+  if(!weight&&!waist&&!hips)return toast('Enter at least one value');
+  S.measure.push({id:uid(),date:todayStr(),weight,waist,hips,mood:pickedMood}); save(); pickedMood=null; toast('Saved 📏'); logBody();
+}
+function delMeasure(id){S.measure=S.measure.filter(x=>x.id!==id);save();Log();}
+
+/* ---------- LOG: STRENGTH / LIFTS ---------- */
+function logLifts(){
+  const d=todayStr();
+  const today=S.lifts.filter(l=>l.date===d);
+  document.getElementById('logBody').innerHTML = `
+    <h2>Log a lift</h2><p class="sub">Track weight × reps so you can see strength climb over time 📈</p>
+    <label class="fld">Exercise</label>
+    <select id="lex">${EXERCISES.map(e=>`<option>${e}</option>`).join('')}</select>
+    <input id="lexc" placeholder="Custom exercise name" class="hide" style="margin-top:10px"/>
+    <div class="row" style="margin-top:12px">
+      <div><label class="fld">Weight (kg)</label><input id="lw" type="number" step="0.5" inputmode="decimal" placeholder="20"/></div>
+      <div><label class="fld">Reps</label><input id="lr" type="number" inputmode="numeric" placeholder="10"/></div>
+    </div>
+    <button class="btn" style="margin-top:12px;width:100%" onclick="addLift()">+ Add set</button>
+    <h3 class="sec">Today's sets</h3>
+    <div>${today.length?today.slice().reverse().map(l=>logRow(l.exercise,`${l.weight}kg × ${l.reps} · ~${est1RM(l.weight,l.reps)}kg 1RM`,`delLift('${l.id}')`)).join(''):'<div class="empty">No sets logged today.</div>'}</div>
+    <div class="note">💡 Bodyweight moves (planks, lunges): log bodyweight ~${S.profile.startWeight}kg, or just reps with weight 0. Progress charts live in the <strong>Progress</strong> tab.</div>`;
+  const sel=document.getElementById('lex');
+  sel.addEventListener('change',()=>document.getElementById('lexc').classList.toggle('hide',sel.value!=='Other'));
+}
+function addLift(){
+  let ex=document.getElementById('lex').value;
+  if(ex==='Other'){ex=document.getElementById('lexc').value.trim();if(!ex)return toast('Name the exercise');}
+  const weight=+document.getElementById('lw').value||0, reps=+document.getElementById('lr').value||0;
+  if(!reps)return toast('Enter reps');
+  S.lifts.push({id:uid(),date:todayStr(),exercise:ex,weight,reps}); save(); toast('Set logged 🏋️'); logLifts();
+}
+function delLift(id){S.lifts=S.lifts.filter(x=>x.id!==id);save();Log();}
+
+/* ---------- LOG: MENSTRUAL CYCLE ---------- */
+function logCycle(){
+  const info=cycleInfo();
+  const periods=[...S.cycle.periods].sort().reverse();
+  document.getElementById('logBody').innerHTML = `
+    <h2>Cycle tracking</h2><p class="sub">Log the day your period starts — Bloom predicts your phases and adapts training tips.</p>
+    ${info?`<div class="tile plum" style="margin-bottom:14px">
+      <div class="lab">${info.emoji} Current phase</div>
+      <div class="val">${info.phase}<small> · day ${info.dayOf}</small></div>
+      <div class="stat" style="margin-top:6px">Next period in <strong>${info.untilNext>=0?info.untilNext:0} days</strong> (≈ ${fmtDate(info.nextStart)}) · avg cycle ${info.len} days</div>
+      <div class="note" style="background:#fff;margin-top:10px">${info.tip}</div>
+    </div>`:`<div class="empty">Log your last period start date to begin.</div>`}
+    <label class="fld">Period started on</label>
+    <div class="row"><div><input id="cyd" type="date" value="${todayStr()}" max="${todayStr()}"/></div>
+      <button class="btn" style="flex:0 0 auto" onclick="addPeriod()">+ Add</button></div>
+    <div class="row" style="margin-top:12px">
+      <div><label class="fld">Avg cycle length (days)</label><input id="cyl" type="number" value="${S.cycle.length}" onchange="setCycleLen(this.value)"/></div>
+      <div><label class="fld">Period length (days)</label><input id="cypl" type="number" value="${S.cycle.periodLen}" onchange="setPeriodLen(this.value)"/></div>
+    </div>
+    <h3 class="sec">Logged periods</h3>
+    <div>${periods.length?periods.map(d=>logRow(fmtDate(d),'Period start',`delPeriod('${d}')`)).join(''):'<div class="empty">None yet.</div>'}</div>
+    <div class="note">🔒 Private to your device. Phase tips are general guidance — listen to your body over any chart.</div>`;
+}
+function addPeriod(){
+  const d=document.getElementById('cyd').value; if(!d)return;
+  if(!S.cycle.periods.includes(d))S.cycle.periods.push(d);
+  if(S.cycle.periods.length>=2)S.cycle.length=cycleAvgLength();
+  save(); toast('Logged 🌸'); logCycle();
+}
+function delPeriod(d){S.cycle.periods=S.cycle.periods.filter(x=>x!==d);save();Log();}
+function setCycleLen(v){S.cycle.length=+v||28;save();}
+function setPeriodLen(v){S.cycle.periodLen=+v||5;save();}
+
+/* ---------- PROGRESS ---------- */
+function Progress(){
+  const days=14, dates=[]; for(let i=days-1;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);dates.push(dt.toISOString().slice(0,10));}
+  const kcalSeries=dates.map(d=>sum(foodFor(d),x=>x.k));
+  const protSeries=dates.map(d=>sum(foodFor(d),x=>x.p));
+  const woCount=dates.map(d=>woFor(d).length?1:0);
+  const weights=S.measure.filter(m=>m.weight).map(m=>({x:m.date,y:m.weight}));
+  const waists=S.measure.filter(m=>m.waist).map(m=>({x:m.date,y:m.waist}));
+  // weekly stats
+  const wkWO = woCount.slice(-7).reduce((a,b)=>a+b,0);
+  const avgProt = Math.round(protSeries.filter(x=>x>0).reduce((a,b)=>a+b,0)/(protSeries.filter(x=>x>0).length||1));
+  const streak = calcStreak();
+
+  view.innerHTML = `
+  <div class="card">
+    <h2>Your progress</h2><p class="sub">Last 14 days</p>
+    <div class="grid g3">
+      ${miniStat('💪 Workouts / wk',wkWO+' / 4')}
+      ${miniStat('🥚 Avg protein',avgProt+'g')}
+      ${miniStat('🔥 Log streak',streak+'d')}
+    </div>
+  </div>
+  <div class="card"><h2>Protein vs target</h2><p class="sub">Target ${S.targets.protein}g — the muscle-building lever</p>
+    ${barChart(protSeries,dates,S.targets.protein,'var(--accent)')}</div>
+  <div class="card"><h2>Calories</h2><p class="sub">Target ${S.targets.kcal} kcal (mild deficit for recomp)</p>
+    ${barChart(kcalSeries,dates,S.targets.kcal,'var(--warm)')}</div>
+  ${weights.length>1?`<div class="card"><h2>Weight trend</h2><p class="sub">Recomp = scale barely moves; that's expected</p>${lineChart(weights,'var(--blue)')}</div>`:''}
+  ${waists.length>1?`<div class="card"><h2>Waist trend</h2><p class="sub">The truer measure of belly fat loss 🌱</p>${lineChart(waists,'var(--plum)')}</div>`:''}
+  ${weights.length<=1?`<div class="card"><div class="empty">Log a few weight & waist measurements (Log → Body) to unlock trend charts here.</div></div>`:''}
+
+  <div class="card"><h2>🏋️ Strength progression</h2><p class="sub">Estimated 1-rep max trend — proof you're getting stronger</p>
+    ${strengthSection()}</div>
+  `;
+}
+function strengthSection(){
+  const tops=topExercises().slice(0,4);
+  if(!tops.length)return '<div class="empty">Log some lifts (Log → Lifts) to see your strength climb here.</div>';
+  return tops.map(ex=>{
+    const h=liftHistory(ex);
+    const latest=last(h), first=h[0];
+    const delta=h.length>1?(latest.y-first.y):0;
+    const trend=delta>0?`<span style="color:var(--good)">▲ +${delta}kg</span>`:delta<0?`<span style="color:#c66">▼ ${delta}kg</span>`:'<span class="stat">new</span>';
+    return `<div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <strong style="font-size:14px">${ex}</strong>
+        <span class="stat">best ${latest.w}kg×${latest.r} · ~${latest.y}kg 1RM ${trend}</span></div>
+      ${h.length>1?lineChart(h,'var(--accent)'):'<div class="stat" style="padding:6px 0">Log it again next session to draw the trend line.</div>'}</div>`;
+  }).join('<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">');
+}
+function miniStat(lab,val){return `<div class="tile"><div class="lab">${lab}</div><div class="val">${val}</div></div>`;}
+function calcStreak(){
+  let s=0; for(let i=0;;i++){const dt=new Date();dt.setDate(dt.getDate()-i);const d=dt.toISOString().slice(0,10);
+    if(foodFor(d).length||woFor(d).length){s++;}else if(i>0)break;else break;}
+  return s;
+}
+/* simple self-contained SVG charts */
+function barChart(series,dates,target,color){
+  const W=640,H=180,pad=24,n=series.length,bw=(W-pad*2)/n*0.62,gap=(W-pad*2)/n;
+  const max=Math.max(target*1.2,...series,1);
+  const y=v=>H-pad-(v/max)*(H-pad*2);
+  const ty=y(target);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <line x1="${pad}" y1="${ty}" x2="${W-pad}" y2="${ty}" stroke="${color}" stroke-dasharray="4 4" opacity=".5"/>
+    ${series.map((v,i)=>{const x=pad+gap*i+(gap-bw)/2;const h=H-pad-y(v);
+      return `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(h,0)}" rx="4" fill="${color}" opacity="${v>=target?1:.55}"/>`}).join('')}
+    ${dates.map((d,i)=>{if(i%2)return'';const x=pad+gap*i+gap/2;return `<text x="${x}" y="${H-6}" font-size="10" fill="#9aa39d" text-anchor="middle">${d.slice(8)}</text>`}).join('')}
+    <text x="${pad}" y="14" font-size="10" fill="#9aa39d">target ${target}</text>
+  </svg>`;
+}
+function lineChart(pts,color){
+  const W=640,H=180,pad=30,n=pts.length;
+  const ys=pts.map(p=>p.y),min=Math.min(...ys),max=Math.max(...ys),range=(max-min)||1;
+  const x=i=>pad+(W-pad*2)*(n===1?0.5:i/(n-1));
+  const y=v=>H-pad-((v-min)/range)*(H-pad*2);
+  const path=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.y)}" r="3.5" fill="${color}"/>`).join('')}
+    <text x="${pad}" y="14" font-size="10" fill="#9aa39d">${max}</text>
+    <text x="${pad}" y="${H-6}" font-size="10" fill="#9aa39d">${min}</text>
+    <text x="${x(0)}" y="${H-6}" font-size="9" fill="#9aa39d" text-anchor="middle">${pts[0].x.slice(5)}</text>
+    <text x="${x(n-1)}" y="${H-6}" font-size="9" fill="#9aa39d" text-anchor="end">${last(pts).x.slice(5)}</text>
+  </svg>`;
+}
+
+/* ---------- SETTINGS ---------- */
+function Settings(){
+  view.innerHTML = `
+  <div class="card">
+    <h2>Profile & targets</h2><p class="sub">Tune these anytime as your goals shift</p>
+    <div class="row"><div><label class="fld">Name</label><input id="pn" value="${S.profile.name}"/></div>
+      <div><label class="fld">Height (cm)</label><input id="ph" type="number" value="${S.profile.heightCm}"/></div></div>
+    <div class="row" style="margin-top:12px">
+      <div><label class="fld">Daily calories</label><input id="tk" type="number" value="${S.targets.kcal}"/></div>
+      <div><label class="fld">Protein (g)</label><input id="tp" type="number" value="${S.targets.protein}"/></div>
+      <div><label class="fld">Water (glasses)</label><input id="tw" type="number" value="${S.targets.water}"/></div></div>
+    <button class="btn" style="margin-top:14px" onclick="saveProfile()">Save</button>
+  </div>
+  <div class="card">
+    <h2>📲 Install to home screen</h2>
+    <p class="sub">Run Bloom like a real app — full screen, one tap from your home screen.</p>
+    <button id="installBtn" class="btn ${deferredPrompt?'':'hide'}" onclick="installApp()">Install Bloom</button>
+    <div class="note"><strong>iPhone (Safari):</strong> tap the Share icon → <em>Add to Home Screen</em>.<br>
+    <strong>Android (Chrome):</strong> tap ⋮ menu → <em>Install app</em> / <em>Add to Home Screen</em>.<br>
+    <strong>Laptop (Chrome/Edge):</strong> click the install icon in the address bar.</div>
+  </div>
+  <div class="card">
+    <h2>Backup & sync</h2>
+    <p class="sub">No cloud yet — use Export on one device, Import on the other to move your data (phone ↔ laptop).</p>
+    <div class="pillrow">
+      <button class="btn line" onclick="exportData()">⬇️ Export data (.json)</button>
+      <label class="btn line" style="cursor:pointer">⬆️ Import data<input type="file" accept=".json" style="display:none" onchange="importData(this)"/></label>
+    </div>
+    <div class="note">💡 Want true automatic sync across devices? That's a small follow-up (a free Firebase tier). Ask me when you're ready and I'll wire it in.</div>
+  </div>
+  <div class="card">
+    <h2>About Bloom</h2>
+    <p class="sub" style="margin:0">Built for recomposition: build muscle, lose fat, weight steady. Protein-forward vegetarian meals, gym strength training, honest tracking. Your data stays on your device. 🌿</p>
+    <button class="btn line" style="margin-top:14px;color:#c66;border-color:#f0d4d4" onclick="resetAll()">Reset all data</button>
+  </div>`;
+}
+function saveProfile(){
+  S.profile.name=document.getElementById('pn').value||'You';
+  S.profile.heightCm=+document.getElementById('ph').value||S.profile.heightCm;
+  S.targets.kcal=+document.getElementById('tk').value||S.targets.kcal;
+  S.targets.protein=+document.getElementById('tp').value||S.targets.protein;
+  S.targets.water=+document.getElementById('tw').value||S.targets.water;
+  save(); toast('Saved ✓'); render();
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='bloom-backup-'+todayStr()+'.json'; a.click();
+}
+function importData(input){
+  const file=input.files[0]; if(!file)return;
+  const r=new FileReader(); r.onload=e=>{try{const d=JSON.parse(e.target.result);
+    S={...S,...d}; save(); toast('Imported ✓'); render();
+  }catch(err){toast('Invalid file');}}; r.readAsText(file);
+}
+function resetAll(){ if(confirm('Erase all logged data? This cannot be undone.')){localStorage.removeItem('bloom');S=load();toast('Reset');render();} }
+
+/* ---------- misc actions ---------- */
+function addWater(n){const d=todayStr();S.water[d]=Math.max(0,(S.water[d]||0)+n);save();if(TAB==='today')Today();toast('💧 +1 glass');}
+function go(t){TAB=t;render();}
+function toast(msg){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#1e2724;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:99;opacity:0;transition:opacity .2s';document.body.appendChild(el);}
+  el.textContent=msg; el.style.opacity='1'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.opacity='0',1600);
+}
+
+/* ---------- PWA: installable to home screen ---------- */
+const ICON="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234a7c6f'/%3E%3Ctext x='256' y='352' font-size='280' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E";
+try{
+  const manifest={name:"Bloom — Fitness Tracker",short_name:"Bloom",start_url:".",display:"standalone",
+    background_color:"#f6f5f1",theme_color:"#4a7c6f",
+    icons:[{src:ICON,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+  const mblob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+  const link=document.createElement('link'); link.rel='manifest'; link.href=URL.createObjectURL(mblob);
+  document.head.appendChild(link);
+}catch(e){}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=document.getElementById('installBtn');if(b)b.classList.remove('hide');});
+function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}
+  else{toast('Use your browser menu → "Add to Home Screen"');}
+}
+
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab);});
+render();
+</script>
+</body>
+</html>
